@@ -65,33 +65,44 @@ export function findFfmpegBins() {
   }
 
   const localAppData = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
-  const wingetDirs = [
-    path.join(localAppData, 'Microsoft', 'WinGet', 'Links'),
-    path.join(localAppData, 'Microsoft', 'WinGet', 'Packages')
-  ];
-  for (const d of wingetDirs) {
-    const hit = searchBinaryRecursive(d, 'ffmpeg.exe', 4);
-    if (hit) {
-      const probe = path.join(path.dirname(hit), 'ffprobe.exe');
-      return { ffmpeg: hit, ffprobe: fs.existsSync(probe) ? probe : null };
+  const wingetLinks = path.join(localAppData, 'Microsoft', 'WinGet', 'Links', 'ffmpeg.exe');
+  if (fs.existsSync(wingetLinks)) {
+    const probe = path.join(path.dirname(wingetLinks), 'ffprobe.exe');
+    return { ffmpeg: wingetLinks, ffprobe: fs.existsSync(probe) ? probe : null };
+  }
+  const packagesRoot = path.join(localAppData, 'Microsoft', 'WinGet', 'Packages');
+  if (fs.existsSync(packagesRoot)) {
+    const ffDirs = fs
+      .readdirSync(packagesRoot, { withFileTypes: true })
+      .filter((d) => d.isDirectory() && /ffmpeg/i.test(d.name))
+      .map((d) => path.join(packagesRoot, d.name));
+    for (const d of ffDirs) {
+      const hit = searchBinaryRecursive(d, 'ffmpeg.exe', 3);
+      if (hit) {
+        const probe = path.join(path.dirname(hit), 'ffprobe.exe');
+        return { ffmpeg: hit, ffprobe: fs.existsSync(probe) ? probe : null };
+      }
     }
   }
   return { ffmpeg: null, ffprobe: null };
 }
 
-export function getEngineCapabilities() {
+let _cachedCapabilities = null;
+
+export function getEngineCapabilities(forceRefresh = false) {
+  if (_cachedCapabilities && !forceRefresh) return _cachedCapabilities;
   const bins = findFfmpegBins();
   const chrome = findChromePath();
   let ffmpegVersion = null;
   if (bins.ffmpeg) {
     try {
-      const first = execFileSync(bins.ffmpeg, ['-version'], { encoding: 'utf8' }).split(/\r?\n/)[0];
+      const first = execFileSync(bins.ffmpeg, ['-version'], { encoding: 'utf8', timeout: 5000 }).split(/\r?\n/)[0];
       ffmpegVersion = first.replace(/^ffmpeg version\s+/i, '').split(' ')[0];
     } catch {
       ffmpegVersion = 'installed';
     }
   }
-  return {
+  _cachedCapabilities = {
     ffmpegAvailable: Boolean(bins.ffmpeg),
     ffmpegPath: bins.ffmpeg,
     ffprobePath: bins.ffprobe,
@@ -100,6 +111,7 @@ export function getEngineCapabilities() {
     elevenLabsConfigured: Boolean(process.env.ELEVENLABS_API_KEY),
     localTtsAvailable: process.platform === 'win32'
   };
+  return _cachedCapabilities;
 }
 
 function renderSceneCardHtml(project, scene, idx, total) {
