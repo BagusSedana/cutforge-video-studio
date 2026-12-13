@@ -1,0 +1,24 @@
+{
+  "name": "cutforge-video-studio",
+  "version": "1.0.0",
+  "description": "CutForge ID — AI Video Editor Pro Zero-Dependency (Visual Timeline, Auto-Subtitle SRT/ASS, ElevenLabs / Local TTS Voiceover & Real FFmpeg MP4 Render) untuk kelas Classai.id.",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "render": "node src/cli/render-cli.mjs",
+    "test": "node src/cli/smoke-test.mjs"
+  },
+  "keywords": [
+    "video-editor",
+    "ffmpeg",
+    "ai-video",
+    "subtitles",
+    "srt",
+    "elevenlabs",
+    "reels",
+    "nodejs",
+    "indonesia"
+  ],
+  "author": "Bagus Sedana (@bgsedana)",
+  "license": "MIT"
+}
